@@ -109,3 +109,22 @@ dialog h2{margin-bottom:8px}.prompt{font-size:30px;font-weight:700;line-height:1
 #earReal{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:8px}
 footer{padding:10px 28px 18px;font-size:14px}footer button{padding:4px 11px}
 #who{max-width:640px}#whoList{max-height:50vh;overflow:auto;margin:14px 0}#whoList h3{font-size:16px;margin:12px 0 4px}#whoList summary{cursor:pointer}#whoList details p{font-size:14px;margin:4px 0 8px 16px;overflow-wrap:anywhere}
+#stories{grid-template-columns:270px minmax(420px,1.5fr) minmax(300px,1fr)}
+#tales{display:grid;gap:6px}#tales button{text-align:left;background:var(--lift);border-color:transparent;padding:10px 12px;line-height:1.35}#tales button[aria-pressed=true]{background:var(--ink);color:var(--lift)}#tales b,#tales small{display:block}#tales small{font-size:14px}
+.tale{padding:20px 28px 34px;background:var(--lift);min-height:calc(100vh - 66px)}.tale h2{font-size:27px;line-height:1.15}
+#scene{margin:12px 0 10px;border-radius:6px;overflow:hidden;aspect-ratio:16/9;max-height:52vh;background:var(--deep2)}#scene svg{display:block;width:100%;height:100%}
+#taleLine{font-size:clamp(23px,2.3vw,34px);line-height:1.15;font-weight:600;min-height:66px}
+#taleLine button{border:0;border-bottom:4px solid transparent;border-radius:4px 4px 0 0;padding:3px 3px 1px;margin:0 -1px 6px;text-align:center;vertical-align:top}
+#taleLine small{display:block;font:15px/1.25 var(--ipa);color:var(--soft)}#taleLine .sa{border-bottom-color:var(--tongue)}#taleLine .sb{border-bottom-color:#3f8f86}
+#taleLine button:hover,#taleLine .now{background:var(--you);color:#241700}#taleLine button:hover small,#taleLine .now small{color:#241700}
+#taleLine .right small{color:var(--good);font-weight:700}#taleLine .wrong small{color:var(--off);font-weight:700}#taleLine .wrong span{text-decoration:underline wavy 2px var(--off);text-underline-offset:4px}
+#taleLine.veil button:not(.now):not(:hover):not(:focus-visible) span{color:transparent;background:var(--line);border-radius:3px}
+#taleResult p{margin-top:6px;max-width:60ch}#taleResult button{padding:2px 10px;margin-left:4px}
+.turn{border-top:1.5px solid var(--line);padding-top:14px}#taleAll{margin-left:auto}#taleDots{display:flex;gap:7px}#taleDots i{width:13px;height:13px;border-radius:50%;border:2px solid var(--soft)}#taleDots .said{background:var(--good);border-color:var(--good)}#taleDots .here{outline:3px solid var(--you);outline-offset:1px}
+.watch{background:var(--deep);color:#e4f3ed;padding:20px 22px}.watch h2{font-size:22px}.watch .fine{color:var(--glow)}.watch #mouth{height:min(46vh,420px)}
+#scene [class^=mv-]{transform-box:fill-box;transform-origin:50% 60%}
+.mv-rock{animation:rock 5s ease-in-out infinite alternate}.mv-pitch{animation:rock 1.6s ease-in-out infinite alternate}.mv-rattle{animation:rattle .35s linear infinite alternate}.mv-bob{animation:bob 2.4s ease-in-out infinite alternate}.mv-tide{animation:tide 7s ease-in-out infinite alternate}.mv-tide2{animation:tide 5s ease-in-out infinite alternate-reverse}.mv-gust{animation:tide 2s ease-in-out infinite alternate}.mv-rain{animation:rain .5s linear infinite}.mv-spin{animation:spin 1.6s linear infinite}#scene .mv-spin{transform-origin:50% 50%}.mv-flap{animation:flap .5s ease-in-out infinite alternate}.mv-flame{animation:flame .4s ease-in-out infinite alternate}.mv-wave{animation:hand .5s ease-in-out infinite alternate}#scene .mv-wave{transform-origin:0 100%}.mv-spout{animation:flame 1.2s ease-in-out infinite alternate}#scene .mv-spout{transform-origin:50% 100%}
+@keyframes rock{from{transform:rotate(-2.2deg)}to{transform:rotate(2.2deg)}}@keyframes rattle{from{transform:translateY(-1px)}to{transform:translateY(1px)}}@keyframes bob{from{transform:translateY(-4px)}to{transform:translateY(4px)}}@keyframes tide{from{transform:translateX(-16px)}to{transform:translateX(16px)}}@keyframes rain{to{transform:translate(-12px,30px)}}@keyframes spin{to{transform:rotate(1turn)}}@keyframes flap{to{transform:scaleX(.78)}}@keyframes flame{to{transform:scaleY(.82)}}@keyframes hand{from{transform:rotate(-12deg)}to{transform:rotate(14deg)}}
+@media(max-width:1120px){#stories{grid-template-columns:210px minmax(0,1fr)}.watch{grid-column:1/-1}}
+@media(max-width:720px){#stories{grid-template-columns:minmax(0,1fr)}.tale{padding:16px}#taleAll{margin-left:0}}
+@media(prefers-reduced-motion:reduce){#scene [class^=mv-]{animation:none}}

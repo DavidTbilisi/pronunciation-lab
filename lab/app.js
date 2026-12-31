@@ -7,7 +7,7 @@
 
   /* ---------- Saved progress (this browser only) ---------- */
   const KEY = 'articulation-lab-1';
-  let db = { lang: 'en', l1: '', scale: 0, f0: 0, sounds: {}, ears: {} };
+  let db = { lang: 'en', l1: '', scale: 0, f0: 0, sounds: {}, ears: {}, stories: {} };
   try { db = { ...db, ...JSON.parse(localStorage.getItem(KEY) || '{}') }; } catch (e) { /* unreadable: start fresh */ }
   const save = () => { try { localStorage.setItem(KEY, JSON.stringify(db)); } catch (e) { /* storage blocked */ } };
   const LANG = LANGS[db.lang] || LANGS.en, { SOUNDS, CONTRASTS, L1, COMMON, LINES } = LANG, VO = VOICE.forLang(LANG.code); Score.use(LANG.code); Chart.use(LANG.code);
@@ -27,8 +27,8 @@
     const c = audio(), b = c.createBuffer(1, x.length, sr); b.copyToChannel(x, 0);
     hush(); source = c.createBufferSource(); source.buffer = b; source.connect(c.destination); source.start();
   }
-  const clip = new Audio(), turn = {};
-  function hush() { try { source && source.stop(); } catch (e) { /* already ended */ } clip.pause(); }
+  const clip = new Audio(), turn = {}; let tale = null;
+  function hush() { try { source && source.stop(); } catch (e) { /* already ended */ } clip.pause(); clip.defaultPlaybackRate = 1; if (tale) tale.stop(); }
   /* Clips are made ahead of time. Pressing again brings the next voice, unless one is asked for. */
   function tell(text, voice) {
     hush(); const vs = VO.voicesFor(text), k = VO.slug(text); if (!voice) { turn[k] = ((turn[k] === undefined ? -1 : turn[k]) + 1) % vs.length; voice = vs[turn[k]]; }
@@ -241,7 +241,7 @@
   }
   let before = 0;
   function loop(now) {
-    requestAnimationFrame(loop); if ($('sounds').hidden) { before = now; return; }
+    requestAnimationFrame(loop); if ($('sounds').hidden) { before = now; if (tale && !$('stories').hidden) tale.frame(); return; }
     const dt = Math.min(0.05, (now - before) / 1000); before = now;
     if (playing) clock = (clock + dt * +$('speed').value) % 4.9;
     const f = frame(held < 0 ? clock : [1.3, 2.2, 3.4][held]);
@@ -373,6 +373,69 @@
     const n = hit.filter(Boolean).length; $('lineResult').textContent = n === hit.length ? 'Every word was understood.' : `${n} of ${hit.length} words were understood. It heard: “${heard.text.trim()}”.`;
   };
 
+  /* ---------- Stories ---------- */
+  $('storyTab').hidden = !LANG.STORIES;
+  if (LANG.STORIES) tale = (() => {
+    const T = LANG.STORIES, DATA = STORYDATA, HOWTO = {
+      i: 'Raise your tongue, spread your lips and hold it longer.', 'ɪ': 'Relax. Let your tongue drop a little and keep it short.', 'θ': 'Put your tongue tip between your teeth and blow softly.', s: 'Keep your tongue behind your teeth and make a sharp, thin hiss.',
+      v: 'Rest your top teeth on your lower lip and hum.', w: 'Start with tight, round lips. Your teeth never touch your lip.' };
+    let st = T.LIST[0], at = 0, ws = [], take = null, now = null, all = false, turnV = 0;
+    const buttons = T.LIST.map(s => { const b = make('button', { onclick: () => open(s, 0) }, make('b', { textContent: s.title }), make('small')); $('tales').append(b); return b; });
+    const said = s => Object.keys(db.stories[s.id] || {}).length, target = w => w.say.find(p => p === st.a || p === st.b), key = (v, t) => v + '/' + VO.slug(t);
+    function paint() {
+      T.LIST.forEach((s, i) => { buttons[i].setAttribute('aria-pressed', s === st); buttons[i].lastChild.textContent = `${sym(s.a)} and ${sym(s.b)}. ` + (said(s) ? `You have said ${said(s)} of ${s.lines.length} lines.` : `${s.lines.length} pictures.`); });
+      const mine = db.stories[st.id] || {}; $('taleDots').replaceChildren(...st.lines.map((_, i) => make('i', { className: (i === at ? 'here ' : '') + (mine[i] !== undefined ? 'said' : '') }))); $('taleDots').setAttribute('aria-label', `Picture ${at + 1} of ${st.lines.length}. You have said ${said(st)} lines.`);
+      $('taleBack').disabled = !at; $('taleNext').textContent = at < st.lines.length - 1 ? 'Next' : 'Next story'; $('taleAll').textContent = all ? 'Stop the story' : 'Play the whole story';
+    }
+    function open(s, i) {
+      if (active) active.stop(); hush(); st = s; at = i; take = null; ws = T.words(s.marked[i]);
+      $('taleTitle').textContent = s.title; $('taleKey').textContent = `Listen for ${sym(s.a)} and ${sym(s.b)}. They are marked under the words.`; $('scene').innerHTML = StoryArt.draw(s.id, i); $('taleMine').hidden = true; $('taleHint').textContent = s.id === 'ship' && !db.scale ? 'Tune to your voice first for a fairer check.' : ''; $('taleResult').replaceChildren();
+      $('taleLine').replaceChildren(...ws.flatMap(w => { const q = target(w), b = make('button', { onclick: () => word(w) }, make('span', { textContent: w.text }), make('small', { textContent: q ? sym(q) : '\u00a0' })); if (q) b.className = q === st.a ? 'sa' : 'sb'; w.b = b; return [b, ' ']; })); paint();
+    }
+    /* What the mouth does, and when, for the clip that is playing. */
+    const track = (list, times) => list.flatMap((w, i) => Follow.parts(w.say, times[i][0] / 1000, times[i][1] / 1000).map(q => ({ ...q, w })));
+    function run(text, voice, list, times, rate = 1) { const go = all; hush(); all = go; clip.defaultPlaybackRate = rate; now = { q: track(list, times), list }; clip.src = VO.path(text, voice); $('noclip').hidden = true; clip.play().catch(e => { if (e.name !== 'AbortError') { all = false; paint(); $('noclip').textContent = 'This recording is missing. Run tools/make_voices.py to make it.'; $('noclip').hidden = false; } }); }
+    function word(w) { all = false; paint(); const v = VO.voicesFor(w.key)[0]; run(w.key, v, [w], [DATA.words[key(v, w.key)]]); $('watchNote').textContent = `“${w.key}” is ${'/' + w.say.join('') + '/'}.`; }
+    function line(rate) { const t = st.lines[at], vs = VO.voicesFor(t), v = vs[turnV++ % vs.length]; run(t, v, ws, DATA.times[key(v, t)], rate); $('watchNote').textContent = 'Press any word to hear it and see how it is made.'; }
+    clip.addEventListener('ended', () => { if (!all) return; if (at < st.lines.length - 1) setTimeout(() => { if (all) { const keep = turnV - 1; open(st, at + 1); all = true; paint(); turnV = keep; line(1); } }, 700); else { all = false; paint(); } });
+    const of = p => { const s = SOUNDS.find(q => q.ipa === p); return s || { ipa: p, voice: true, kind: 'vowel' }; }, shape = (q, t) => { const s = of(q.p), A = POSES[s.pose || q.p] || POSES.rest; return s.pose2 && s.kind === 'glide' ? Tract.blend(A, POSES[s.pose2], ease((t - q.t) / (q.end - q.t) * 1.4 - 0.2)) : A; };
+    function frame() {
+      const t = clip.currentTime, live = now && !clip.paused, q = live ? now.q : []; let i = q.findIndex(s => t < s.end); const s = i < 0 ? null : q[i];
+      for (const w of ws) if (w.b) w.b.classList.toggle('now', !!(s && t >= s.t - 0.03 && s.w === w));
+      if (!s) return tract.draw(POSES.rest, { still: !live && calm });
+      const from = i ? q[i - 1] : null, lead = 0.06, gap = s.t - (from ? from.end : -1), start = from && gap < 0.12 ? shape(from, from.end) : POSES.rest, k = of(s.p), on = t >= s.t - 0.02;
+      const p = Tract.blend(start, shape(s, Math.max(t, s.t)), ease((t - s.t + lead) / Math.min(0.11, lead + (s.end - s.t) * 0.6)));
+      tract.draw(p, on ? { air: k.air || 'oral', voice: k.voice !== false, at: null } : {});
+    }
+    function verdict(r) {
+      if (r.error) { $('taleResult').replaceChildren(make('p', { className: 'verdict', textContent: 'No reading' }), make('p', { textContent: r.error })); return; }
+      const c = r.words.map((q, i) => q && { ...q, w: ws[i] }).filter(Boolean), good = c.filter(q => q.state === 'right'), bad = c.filter(q => q.state === 'wrong'), dim = c.filter(q => q.state === 'unsure'), names = l => l.map(q => `“${q.w.key}”`).join(', ');
+      c.forEach(q => { q.w.b.classList.add(q.state); q.w.b.lastChild.textContent = sym(target(q.w)) + { right: ' ✓', wrong: ' ✗', unsure: ' ?' }[q.state]; });
+      const out = [make('p', { className: 'verdict', textContent: bad.length ? `${good.length} of ${c.length} checked sounds were clear` : good.length ? 'Clear and well said' : 'I could not tell this time' })];
+      for (const side of ['a', 'b']) { const l = bad.filter(q => q.want === side); if (l.length) { const p = st[side], o = st[side === 'a' ? 'b' : 'a']; out.push(make('p', {}, `${names(l)} sounded more like ${sym(o)} than ${sym(p)}. ${HOWTO[p]} `, make('button', { textContent: `Practise ${sym(p)}`, onclick: () => { choose(SOUNDS.find(s => s.ipa === p)); show('sounds'); } }))); } }
+      if (dim.length) out.push(make('p', { textContent: `Not sure about ${names(dim)}. Play your take and compare.` }));
+      out.push(make('p', { className: 'fine', textContent: `This checks only ${sym(st.a)} and ${sym(st.b)}, and it can be wrong. Trust your ear too.` })); $('taleResult').replaceChildren(...out);
+    }
+    /* Kept apart from the microphone, so a test can hand it a recording. */
+    function hear(x, sr) {
+      take = { x, sr }; $('taleMine').hidden = false; const pack = t => VO.voicesFor(t).map(v => ({ shape: DATA.shape[key(v, t)], times: DATA.times[key(v, t)] }));
+      const f0 = DSP.median(Array.from({ length: 80 }, (_, i) => { const y = Math.floor(i / 80 * (x.length - sr * 0.05)), d = DSP.resample(x.subarray(y, y + Math.round(sr * 0.05)), sr, 10000), p = DSP.pitch(d, 10000, 0, 450); return p.clarity > 0.7 ? p.f0 : NaN; }));
+      const r = Follow.check(st, ws, pack(st.lines[at]), st.lines.filter((_, i) => i !== at).map(pack), x, sr, db.scale || Score.guessScale(f0 || db.f0 || 120)); verdict(r);
+      if (!r.error) { const c = r.words.filter(Boolean); (db.stories[st.id] = db.stories[st.id] || {})[at] = c.filter(q => q.state === 'right').length / c.length; save(); paint(); } return r;
+    }
+    $('taleHear').onclick = () => { all = false; paint(); line(1); }; $('taleSlow').onclick = () => { all = false; paint(); line(0.65); }; $('taleMine').onclick = () => take && playSamples(take.x, take.sr);
+    $('taleBack').onclick = () => at && open(st, at - 1); $('taleNext').onclick = () => (at < st.lines.length - 1 ? open(st, at + 1) : open(T.LIST[(T.LIST.indexOf(st) + 1) % T.LIST.length], 0));
+    $('taleAll').onclick = () => { if (all) { hush(); return; } open(st, 0); all = true; paint(); line(1); };
+    $('hideWords').onchange = e => $('taleLine').classList.toggle('veil', e.target.checked);
+    $('taleRec').onclick = async () => {
+      if (active) { active.stop(); return; } open(st, at); const s = st, i = at, got = await record({ button: $('taleRec'), hint: $('taleHint'), max: 14, tail: 1.3 });
+      if (!got || s !== st || i !== at) return; $('taleHint').textContent = 'Checking.'; await new Promise(r => setTimeout(r, 30)); if (s !== st || i !== at) return; $('taleHint').textContent = ''; hear(got.x, got.sr);
+    };
+    let look = 'side';
+    function enter(on) { const m = $('mouth'); if (on && m.parentNode !== $('mouthSpot')) { look = (document.querySelector('[data-look][aria-pressed=true]') || {}).dataset?.look || 'side'; $('mouthSpot').append(m); if (tract.look) tract.look('side'); } else if (!on && m.parentNode === $('mouthSpot')) { $('looks').before(m); if (tract.look) tract.look(look); } }
+    return { frame, enter, hear, open, stop: () => { now = null; if (all) { all = false; paint(); } }, get state() { return { st, at, all, now }; } };
+  })();
+
   /* ---------- Tuning ---------- */
   const CAL = LANG.tune; let got = [];
   function calStep() { const done = got.length === 3; $('calPrompt').textContent = done ? 'All set.' : `${got.length + 1} of 3. ${CAL[got.length][1]}`; $('calRec').hidden = done; }
@@ -406,8 +469,9 @@
   /* ---------- Rooms ---------- */
   function show(v) {
     if (active) active.stop(); hush();
-    for (const id of ['sounds', 'listen', 'speak']) $(id).hidden = id !== v;
+    for (const id of ['sounds', 'listen', 'speak', 'stories']) $(id).hidden = id !== v;
     document.querySelectorAll('nav button').forEach(b => (b.dataset.view === v ? b.setAttribute('aria-current', 'page') : b.removeAttribute('aria-current')));
+    if (tale) tale.enter(v === 'stories');
     if (v === 'sounds') idleMap();
   }
   document.querySelectorAll('nav button').forEach(b => { b.onclick = () => show(b.dataset.view); });
@@ -419,10 +483,11 @@
   document.addEventListener('keydown', e => {
     if (e.ctrlKey || e.metaKey || e.altKey || /SELECT|INPUT/.test(e.target.tagName) || $('cal').open || $('who').open) return;
     const k = e.key.toLowerCase();
-    if (k === 'r') { if (!$('sounds').hidden) $('rec').click(); else if (!$('speak').hidden) $('lineRec').click(); }
+    if (k === 'r') { if (!$('sounds').hidden) $('rec').click(); else if (!$('speak').hidden) $('lineRec').click(); else if (!$('stories').hidden) $('taleRec').click(); }
     if (!$('listen').hidden) { if (k === 'p') $('earPlay').click(); if ((k === '1' || k === '2') && !$('choices').children[k - 1].disabled) answer(k - 1); }
   });
   let rs; addEventListener('resize', () => { clearTimeout(rs); rs = setTimeout(() => { if (!$('sounds').hidden && !active) idleMap(); }, 150); });
   paintTune(); paintPlay(); pick(CONTRASTS.find(c => focus().includes(c.a)) || CONTRASTS[0]); read(LINES[0]); choose(SOUNDS.find(s => s.ipa === focus()[0]) || SOUNDS[0]); requestAnimationFrame(loop);
-  window.LAB = { handle, choose, calMeasure, show, mic, match, norm, sounds: SOUNDS };
+  if (tale) tale.open(LANG.STORIES.LIST[0], 0);
+  window.LAB = { tale, handle, choose, calMeasure, show, mic, match, norm, sounds: SOUNDS };
 })();

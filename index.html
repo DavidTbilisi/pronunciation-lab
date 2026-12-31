@@ -13,6 +13,7 @@
     <button data-view="sounds" aria-current="page">Sounds</button>
     <button data-view="listen">Listen</button>
     <button data-view="speak">Speak</button>
+    <button data-view="stories" id="storyTab">Stories</button>
   </nav>
   <div class="setup">
     <label>I’m learning <select id="lang"></select></label>
@@ -76,6 +77,21 @@
   </section>
 </main>
 
+<main id="stories" class="view" hidden>
+  <aside><p class="lead">Look, listen and understand. The pictures tell you what the words mean.</p><div id="tales"></div>
+    <label class="opt"><input type="checkbox" id="hideWords"> <span>Hide the words, so your ears do the work</span></label></aside>
+  <section class="tale">
+    <h2 id="taleTitle"></h2>
+    <p id="taleKey" class="fine"></p>
+    <div id="scene"></div>
+    <p id="taleLine"></p>
+    <div class="recrow"><button id="taleHear">Hear it</button><button id="taleSlow">Hear it slowly</button><button id="taleRec" class="rec">Record</button><button id="taleMine" hidden>Play my take</button><span id="taleHint"></span></div>
+    <div id="taleResult" aria-live="polite"></div>
+    <div class="recrow turn"><button id="taleBack">Back</button><span id="taleDots" role="img"></span><button id="taleNext">Next</button><button id="taleAll">Play the whole story</button></div>
+  </section>
+  <section class="watch" aria-label="The mouth"><h2>Watch the mouth</h2><p id="watchNote">Press any word to hear it and see how it is made.</p><div id="mouthSpot"></div><p class="fine">The mouth moves with the narrator. It is an estimate from the sounds in each word.</p></section>
+</main>
+
 <dialog id="cal" aria-labelledby="calTitle">
   <h2 id="calTitle">Tune to my voice</h2>
   <p>Mouths differ in size, which shifts every vowel. Three short sounds let the lab measure you against yourself.</p>
@@ -100,8 +116,12 @@
 <script src="lab/fr.js"></script>
 <script src="lab/ka.js"></script>
 <script src="lab/gb.js"></script>
+<script src="lab/stories.js"></script>
 <script src="lab/langs.js"></script>
 <script src="lab/voice.js"></script>
+<script src="lab/story-data.js"></script>
+<script src="lab/story-art.js"></script>
+<script src="lab/follow.js"></script>
 <script src="lab/real.js"></script>
 <script src="lab/tract.js"></script>
 <script src="lab/mouth-model.js"></script>

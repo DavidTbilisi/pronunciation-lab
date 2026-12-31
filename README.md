@@ -2,6 +2,8 @@
 
 Learn how the sounds of American English, British English, French and Georgian are made. See the mouth move in 3D, hear each sound, then say it and get a score.
 
+American English also has **Stories**: short picture stories, each built around two sounds that learners mix up. Listen, watch the mouth, then say the line and see which of those sounds came out clearly. After changing `lab/stories.js`, run `tools/make_voices.py` and then `tools/make_story_data.py`.
+
 **Try it:** https://davidtbilisi.github.io/pronunciation-lab/
 
 It runs entirely in the browser. Your voice is never uploaded, and your progress stays on your device. You can also download the project and open `index.html`; nothing needs installing.

@@ -13,6 +13,8 @@
     for (const c of L.CONTRASTS) for (const p of c.pairs) for (const w of p) add(w, ALL);
     for (const s of L.SOUNDS) { add(s.word, ALL); for (const w of s.words) add(w, TWO); }
     for (const l of L.LINES) add(l.text, TWO);
+    /* Stories: two narrators read the lines, and one voice is enough for a tapped word. */
+    if (L.STORIES) for (const s of L.STORIES.LIST) for (const t of s.lines) { add(t, TWO); for (const w of L.STORIES.words(t)) add(w.key, TWO.slice(0, 1)); }
     return { ALL, studio: L.studio, plan, slug, locale: L.locale, voicesFor: t => (plan[slug(t)] || { voices: [] }).voices, path: (t, v) => `lab/audio/${v.toLowerCase()}/${slug(t)}.mp3` };
   }
   return { forLang, slug, codes: Object.keys(LANGS) };
