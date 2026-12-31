@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Articulation Lab</title>
+<link rel="stylesheet" href="lab/style.css">
+</head>
+<body>
+<header>
+  <h1>Articulation Lab</h1>
+  <nav aria-label="Rooms">
+    <button data-view="sounds" aria-current="page">Sounds</button>
+    <button data-view="listen">Listen</button>
+    <button data-view="speak">Speak</button>
+  </nav>
+  <div class="setup">
+    <label>I’m learning <select id="lang"></select></label>
+    <label>First language <select id="l1"><option value="">Not set</option></select></label>
+    <button id="tune">Tune to my voice</button>
+  </div>
+</header>
+<p id="noclip" role="alert" hidden></p>
+
+<main id="sounds" class="view">
+  <aside>
+    <button id="nextUp" class="wide">Practise my next sound</button>
+    <div id="rail"></div>
+  </aside>
+  <section class="plate" aria-label="How the sound is made">
+    <div class="title"><span id="ipa" class="ipa"></span><div><b id="word"></b><small id="spell"></small></div>
+      <div class="hear"><button id="hearSound">Hear the sound</button><button id="hearWord">Hear the word</button></div>
+      <div id="real" class="hear" role="group" aria-label="Real speaker"><button id="realSound">Real speaker: sound</button><button id="realWord">Real speaker: word</button></div></div>
+    <p id="credit" class="fine" hidden></p>
+    <div id="mouth"></div>
+    <div id="looks" role="group" aria-label="View"><button data-look="side" aria-pressed="true">Inside</button><button data-look="near">Tongue close-up</button><button data-look="voice">Voice box</button><button data-look="front">Lips</button><button data-look="above">Tongue from above</button><button data-look="head">Whole head</button><span>Drag to turn, scroll to zoom</span></div>
+    <ol id="steps"></ol>
+    <div class="ctl"><button id="play" aria-pressed="true">Pause</button><label>Speed <input id="speed" type="range" min="0.25" max="1.5" step="0.25" value="0.75"></label><span id="ghostKey" hidden><i></i>Your tongue (estimated)</span></div>
+  </section>
+  <section class="scope" aria-label="Your turn">
+    <h2 id="say"></h2>
+    <canvas id="map"></canvas>
+    <canvas id="gram" aria-hidden="true"></canvas>
+    <p id="mapKey" class="fine">This chart is a map of your tongue. The red dot is the highest point of the tongue, here and in the mouth picture. Point anywhere on the chart to move the tongue there. In a pair, the right symbol adds rounded lips. Your voice shows as an amber dot.</p>
+    <div class="recrow"><button id="rec" class="rec">Record</button><button id="mine" hidden>Play my take</button><span id="recHint"></span></div>
+    <div id="result" aria-live="polite"></div>
+    <div class="more"><p><b>Common slip</b> <span id="slip"></span></p><p><b>Practice words</b> <span id="realKey" class="fine">Press “real” for a real speaker.</span></p><div id="words"></div><div id="toListen"></div></div>
+  </section>
+</main>
+
+<main id="listen" class="view" hidden>
+  <aside><p class="lead">You can only say a difference you can hear. Pick a pair, then choose the word you hear.</p><div id="pairs"></div></aside>
+  <section class="ear">
+    <p id="earTitle"></p>
+    <button id="earPlay" class="big">Play the word</button>
+    <div id="choices"></div>
+    <p id="earSays" aria-live="polite"></p>
+    <div id="earReal" hidden></div>
+    <p id="earCredit" class="fine" hidden></p>
+    <div id="earLog" aria-hidden="true"></div>
+    <p id="earStat"></p>
+    <p id="voices" class="fine"></p>
+  </section>
+</main>
+
+<main id="speak" class="view" hidden>
+  <aside><p class="lead">Put the sounds to work. Listen, record, then compare. <span id="lineTip"></span></p><div id="lines"></div></aside>
+  <section class="say">
+    <p id="line"></p>
+    <p id="lineGloss" class="lead"></p>
+    <div class="recrow"><button id="lineHear">Hear it</button><button id="lineRec" class="rec">Record</button><button id="lineMine" hidden>Play my take</button><span id="lineHint"></span></div>
+    <label class="opt"><input type="checkbox" id="asr"> <span>Check my words with the browser’s speech recognition. This may send your recording to the browser’s maker, such as Google.</span></label>
+    <div id="lineResult" aria-live="polite"></div>
+    <canvas id="tune2" hidden></canvas>
+    <p id="tuneNote" class="fine" hidden></p>
+  </section>
+</main>
+
+<dialog id="cal" aria-labelledby="calTitle">
+  <h2 id="calTitle">Tune to my voice</h2>
+  <p>Mouths differ in size, which shifts every vowel. Three short sounds let the lab measure you against yourself.</p>
+  <p id="calPrompt" class="prompt"></p>
+  <p id="calSays" aria-live="polite"></p>
+  <div class="recrow"><button id="calRec" class="rec">Record</button><button id="calClose">Close</button></div>
+</dialog>
+
+<footer><button id="credits">Recording credits</button></footer>
+
+<dialog id="who" aria-labelledby="whoTitle">
+  <h2 id="whoTitle">Recording credits</h2>
+  <p>The real speakers come from Wikimedia Commons. Each clip was trimmed, set to an even loudness and saved as MP3. Clips under a BY-SA licence stay under that licence. All other voices are computer voices, made with TTS_ka and ElevenLabs.</p>
+  <div id="whoList"></div>
+  <button id="whoClose">Close</button>
+</dialog>
+
+<script src="lab/dsp.js"></script>
+<script src="lab/score.js"></script>
+<script src="lab/chart.js"></script>
+<script src="lab/data.js"></script>
+<script src="lab/fr.js"></script>
+<script src="lab/ka.js"></script>
+<script src="lab/gb.js"></script>
+<script src="lab/langs.js"></script>
+<script src="lab/voice.js"></script>
+<script src="lab/real.js"></script>
+<script src="lab/tract.js"></script>
+<script src="lab/mouth-model.js"></script>
+<script src="lab/larynx.js"></script>
+<script src="lab/mouth3d.js"></script>
+<script src="lab/app.js"></script>
+</body>
+</html>
